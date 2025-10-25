@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>小球弹跳动画</title>
+    <style>
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #f0f0f0;
+        }
+        canvas {
+            border: 2px solid #333;
+            background-color: white;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="bounceCanvas" width="400" height="600"></canvas>
+
+    <script>
+        // 获取Canvas元素和绘图上下文
+        const canvas = document.getElementById('bounceCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // 小球属性
+        const ball = {
+            x: canvas.width / 2,    // 初始X坐标（居中）
+            y: 100,                // 初始Y坐标
+            radius: 20,            // 半径
+            dx: 2,                 // 水平速度（增加水平运动）
+            dy: 0,                 // 垂直速度
+            gravity: 0.8,          // 重力加速度
+            restitution: 0.7,      // 弹性系数（每次弹跳能量损失）
+            friction: 0.98         // 摩擦系数（水平方向减速）
+        };
+        
+        // 动画控制变量
+        let bounceCount = 0;
+        const maxBounces = 10;    // 最大弹跳次数
+        let isAnimating = true;   // 动画状态标志
+        
+        // 绘制小球函数
+        function drawBall() {
+            ctx.beginPath();
+            ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+            ctx.fillStyle = '#3498db';
+            ctx.fill();
+            ctx.strokeStyle = '#2980b9';
+            ctx.stroke();
+            ctx.closePath();
+        }
+        
+        // 更新小球位置函数
+        function updateBall() {
+            // 清空Canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // 应用重力
+            ball.dy += ball.gravity;
+            
+            // 更新位置
+            ball.x += ball.dx;
+            ball.y += ball.dy;
+            
+            // 应用水平摩擦力
+            ball.dx *= ball.friction;
+            
+            // 检测左右墙壁碰撞
+            if (ball.x - ball.radius < 0 || ball.x + ball.radius > canvas.width) {
+                ball.dx = -ball.dx * ball.restitution;
+                // 确保小球不会穿过墙壁
+                if (ball.x - ball.radius < 0) {
+                    ball.x = ball.radius;
+                } else {
+                    ball.x = canvas.width - ball.radius;
+                }
+            }
+            
+            // 检测与地面的碰撞
+            if (ball.y + ball.radius > canvas.height) {
+                // 确保小球不会穿过地面
+                ball.y = canvas.height - ball.radius;
+                
+                // 反弹（反转速度并应用弹性损失）
+                ball.dy = -ball.dy * ball.restitution;
+                
+                // 随机微调反弹方向，使弹跳更自然
+                if (bounceCount < maxBounces) {
+                    ball.dx += (Math.random() - 0.5) * 0.5;
+                }
+                
+                // 增加弹跳计数
+                bounceCount++;
+                
+                // 检查是否达到最大弹跳次数
+                if (bounceCount >= maxBounces) {
+                    // 逐渐停止弹跳
+                    if (Math.abs(ball.dy) < 1) {
+                        ball.dy = 0;
+                        isAnimating = false;
+                    }
+                }
+            }
+            
+            // 绘制小球
+            drawBall();
+            
+            // 绘制弹跳次数
+            ctx.font = 'bold 16px Arial';
+            ctx.fillStyle = '#333';
+            ctx.fillText(`弹跳次数: ${bounceCount}/${maxBounces}`, 10, 25);
+            
+            // 绘制地面参考线
+            ctx.beginPath();
+            ctx.moveTo(0, canvas.height);
+            ctx.lineTo(canvas.width, canvas.height);
+            ctx.strokeStyle = '#999';
+            ctx.stroke();
+            ctx.closePath();
+            
+            // 继续动画循环
+            if (isAnimating) {
+                requestAnimationFrame(updateBall);
+            }
+        }
+        
+        // 开始动画
+        updateBall();
+    </script>
+</body>
+</html>
